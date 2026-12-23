@@ -985,6 +985,11 @@ exit:
 
 
 int xar_file_name_cmp(xar_file_t f, const char *name) {
+#ifdef DARLING // the file system is case sensitive: Foo and foo are two files
+	const char *f_name = NULL;
+	xar_prop_get(f, "name", &f_name);
+	return (name && f_name) ? strcmp(name, f_name) : -1;
+#else
 	int result = -1;
 	
 	char *lower_name = xar_lowercase_string(name);
@@ -1001,6 +1006,7 @@ int xar_file_name_cmp(xar_file_t f, const char *name) {
 		}
 	}
 	return result;
+#endif
 }
 
 /* xar_file_new
@@ -1522,7 +1528,7 @@ xar_file_t xar_file_unserialize(xar_t x, xar_file_t parent, xmlTextReaderPtr rea
 
 							// Redefinition of a file in the same directory, but is it the SAME file?
 							if (strlen(this_file_name) == strlen(iter_name_value)) {
-								if (strncasecmp(this_file_name, iter_name_value, strlen(this_file_name)) == 0) {
+								if (xar_file_name_cmp(iter, this_file_name) == 0) {
 		
 									// Is this the same file?
 									if (xar_file_equals_file(ret, iter) == 0) {
